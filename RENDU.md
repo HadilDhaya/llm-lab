@@ -156,6 +156,89 @@ L'index est passé de 53 à 54 passages, sans toucher au modèle.
 
 ---
 
-## Évaluation
+# Évaluation
 
-<!-- Parties 1 à 9 et bonus : à compléter -->
+## Parties 1 et 2 : Registre de modèles S3
+
+<!-- GLISSER ICI : 40-eval1-registre-s3 -->
+<!-- GLISSER ICI : 47-eval2-registre-v1 -->
+
+Le bucket versionné contient le modèle v1 de l'école, rangé selon le schéma `NOM/VERSION/model.gguf`.
+
+## Parties 3 à 5 : Le pipeline déploie le modèle
+
+<!-- GLISSER ICI : 49-eval5-deployer-modele -->
+<!-- GLISSER ICI : 50-eval5-entete-v1 -->
+
+**Questions sur `deployer_modele.sh`**
+
+1. **Pourquoi ne rien télécharger si le modèle est déjà dans Ollama ?** Le téléchargement de 2 Go serait inutile. Un retour en arrière consiste alors seulement à changer de modèle et à redémarrer l'application.
+2. **Et si `MODEL_SHA256` ne correspond pas ?** Le script supprime le fichier et s'arrête avec une erreur, donc le pipeline échoue. Le `.env` n'est pas modifié, car cette étape vient après : l'ancien modèle reste en service.
+3. **Pourquoi nommer le modèle `eps-assistant:v1` ?** Plusieurs versions peuvent coexister sur l'instance, et l'interface montre laquelle répond.
+
+## Partie 6 : Ma version v2 (voie A)
+
+**Sujet choisi : le Green IT, ou numérique responsable.** J'ai affiné Llama 3.2 3B avec LoRA dans Google Colab.
+
+- **Données :** 40 faits et 5 refus, soit 180 exemples d'entraînement et 45 questions de test.
+- **Sources :** RGESN 2024 (Arcep, Arcom, ADEME), étude ADEME sur l'année 2022, synthèse ADEME-Arcep de 2023, conseils de l'ADEME, AFNOR Spec 2314.
+- **Entraînement :** 24,3 millions de paramètres entraînés (0,75 %), 6 époques, 171 s sur une carte T4, perte de 1,413 à 0,007.
+
+| Mesure | Llama d'origine | Mon modèle |
+| --- | --- | --- |
+| 10 questions de test | 39,6 % · 0/10 | 98,8 % · 10/10 |
+| 45 questions de test | 24,6 % · 0/45 | **83,6 % · 35/45** |
+
+Je retiens la mesure sur 45 questions, plus représentative. Quand il se trompe, le modèle confond deux fiches ou invente un chiffre, par exemple « 30 pixels » pour le poids maximal d'un écran.
+
+<!-- GLISSER ICI : 53-eval6-registre-v1-v2 -->
+
+## Partie 7 : Déploiement de v2 et retour arrière
+
+<!-- GLISSER ICI : 54-eval7-deploiement-v2 -->
+<!-- GLISSER ICI : 55-eval7-interface-v2 -->
+<!-- GLISSER ICI : 56-eval7-retour-v1 -->
+
+Un seul commit sur `deploy/modele.env` a déployé la v2. Pour revenir à la v1, j'ai relancé l'exécution du commit `5161d89` : le modèle était déjà présent, donc rien n'a été téléchargé.
+
+## Partie 8 : Interface personnalisée
+
+<!-- GLISSER ICI : 57-eval8-interface-avant -->
+<!-- GLISSER ICI : 59-eval8-interface-apres -->
+<!-- GLISSER ICI : 58-eval8-test-echec -->
+
+- Couleur principale verte, bandeau avec sous-titre, bulles arrondies et message d'accueil.
+- **Modifications personnelles :** trois questions d'exemple cliquables et un pied de page.
+- Le nouveau titre a fait échouer `test_page_accueil`, qui cherchait « LLM Lab ». J'ai mis le test à jour, et le pipeline est repassé au vert.
+
+## Partie 9 : Questions de synthèse
+
+1. **Pourquoi le modèle n'est-il pas dans Git ?** Il pèse 2 Go, alors que GitHub refuse les fichiers de plus de 100 Mo, et chaque version resterait dans l'historique. Le dépôt contient sa description, `deploy/modele.env` : nom, version, emplacement S3, empreinte et prompt système.
+2. **À quoi sert l'empreinte SHA-256 ?** À vérifier que le fichier téléchargé est exactement celui prévu. Si quelqu'un remplaçait le fichier dans S3, le prochain téléchargement échouerait à la vérification et le déploiement serait annulé. Un modèle déjà installé dans Ollama ne serait pas touché.
+3. **Pourquoi une URL d'envoi plutôt que des identifiants AWS ?** L'URL permet seulement de déposer un fichier, à un seul emplacement, pendant une heure. Des identifiants donneraient accès à toutes les ressources autorisées du compte. L'URL reste à protéger pendant sa durée de vie : je l'ai retirée du notebook avant de le rendre.
+4. **À quoi sert le versionnage si le chemin contient déjà la version ?** Il protège contre un remplacement ou une suppression par erreur au même chemin. J'ai envoyé deux fois ma v2 : S3 conserve les deux dépôts.
+5. **Pourquoi le retour à v1 est-il rapide, et que prévoir pour 20 versions ?** La v1 était encore dans Ollama. Avec 20 versions de 2 Go, il faudrait 40 Go, alors que le disque en fait 30. Il faudrait garder les 2 ou 3 dernières sur l'instance, supprimer les autres avec `ollama rm`, et conserver toutes les versions dans S3.
+
+## Bonus A : Bascule directe entre v1 et v2
+
+<!-- GLISSER ICI : 60-bonusA-reponse-v1 -->
+<!-- GLISSER ICI : 61-bonusA-reponse-v2 -->
+<!-- GLISSER ICI : 62-bonusA-apres-commit -->
+
+À la question « Quelle est ta spécialité ? », chaque modèle signe sa réponse. La v2 se présente comme assistant numérique responsable, mais invente un classement de l'Arcep : aucune fiche ne couvrait cette question.
+
+**Quel modèle était en service après le commit, et pourquoi ?** La v2, alors que j'avais basculé sur la v1. Le pipeline applique toujours `deploy/modele.env`, qui décrit la v2.
+
+**Pourquoi préférer la bascule par commit en production ?** Elle est testée, enregistrée dans Git et réversible. La bascule directe ne laisse pas de trace et disparaît au commit suivant.
+
+## Bonus B : Preuves de mon fine-tuning
+
+Notebook exécuté : dossier [`rendu/`](rendu/)
+
+`MODEL_SHA256=014a2e70381f978bf40fcb9574c13543eda99d2504142f3f95f850892ec9749b`
+
+<!-- GLISSER ICI : 63-bonusB-date-s3 -->
+
+La même empreinte apparaît dans le notebook, dans `deploy/modele.env` et ici. Elle est différente de celles des modèles fournis (`08cf3dd1…` et `1c66c4ac…`). La vérification `: OK` du pipeline et la réponse sur mon sujet sont visibles dans la partie 7.
+
+Le tableau montre deux dépôts : j'ai renvoyé le même fichier après avoir effacé par erreur la sortie de
