@@ -244,7 +244,7 @@ Un seul commit sur `deploy/modele.env` a déployé la v2. Pour revenir à la v1,
 
 ![Réponse signée v2](rendu/images/61-bonusA-reponse-v2.png)
 
-![Modèle en service après le commit](rendu/images/62-bonusA-apres-commit.png)
+![Modèle en service après le commit](rendu/images/62-bonusA-apres-commit..png)
 
 À la question « Quelle est ta spécialité ? », chaque modèle signe sa réponse. La v2 se présente comme assistant numérique responsable, mais invente un classement de l'Arcep : aucune fiche ne couvrait cette question.
 
@@ -263,3 +263,76 @@ Notebook exécuté : dossier [`rendu/`](rendu/)
 La même empreinte apparaît dans le notebook, dans `deploy/modele.env` et ici. Elle est différente de celles des modèles fournis (`08cf3dd1…` et `1c66c4ac…`). La vérification `: OK` du pipeline et la réponse sur mon sujet sont visibles dans la partie 7.
 
 La capture montre le premier dépôt, à 18:48 UTC. J'ai ensuite renvoyé le même fichier, après avoir effacé par erreur la sortie de l'étape 10 : l'empreinte est identique.
+
+---
+
+# Pour aller plus loin : le RAG sur le Green IT
+
+Ce travail n'est pas demandé dans l'évaluation. J'ai donné mes 40 fiches Green IT au RAG, dans une seconde instance de l'application, sans modifier le service noté.
+
+![Erreur corrigée par le RAG](rendu/images/65-greenrag-erreur-corrigee.png)
+
+![Mesure avec et sans RAG](rendu/images/66-greenrag-mesure-modele.png)
+
+![Analyse des réponses](rendu/images/67-greenrag-analyse.png)
+
+| `assistant-green-it:v2`, 45 questions | Rappel moyen | Réponses à plus de 80 % |
+| --- | --- | --- |
+| Sans RAG | 84,8 % | 36/45 |
+| Avec RAG | **89,7 %** | **37/45** |
+
+**Analyse**
+
+- **Recherche :** le bon passage arrive en première position pour les 40 questions qui ont une fiche (MRR de 1,00). Ces questions portent directement sur les fiches, ce qui facilite la recherche.
+- **Génération :** le RAG corrige 6 réponses mais en dégrade 5. Le modèle reçoit 3 passages et mélange parfois le bon avec les deux autres, par exemple en citant un mauvais numéro de critère.
+- **Refus :** pour 4 des 5 questions sans réponse, des passages dépassent quand même le seuil de 0,45. Le modèle peut alors répondre hors sujet.
+- **Limites :** la mesure n'a été faite qu'une fois, et l'écart de 36 à 37 bonnes réponses est trop faible pour conclure. Le rappel pénalise aussi des réponses justes mais incomplètes.
+
+**Pistes :** ne donner qu'un seul passage (`RAG_K=1`), relever le seuil, puis répéter la mesure.
+
+---
+
+# Annexe : architecture du projet
+
+## Entraînement et déploiement
+
+```mermaid
+flowchart TB
+    subgraph COLAB["1. Entraînement : Google Colab, GPU T4"]
+        D["45 fiches Green IT<br/>180 exemples"] --> L["Fine-tuning LoRA<br/>Llama 3.2 3B"] --> G["Fusion et compression<br/>GGUF 4 bits, 2 Go"]
+    end
+    subgraph GITHUB["2. CI/CD : GitHub Actions"]
+        C["Commit sur main<br/>code et deploy/modele.env"] --> T["Job test<br/>12 tests"]
+        T -->|échec| X["Déploiement bloqué"]
+        T -->|succès| R["Job deploy<br/>exécuteur sur EC2"]
+    end
+    subgraph AWS["3. AWS"]
+        S3[("S3<br/>modèles v1 et v2")]
+        ECR[("ECR<br/>images Docker")]
+        subgraph EC2["Instance EC2 t3.large"]
+            API["FastAPI<br/>interface web"]
+            O["Ollama<br/>modèle v1 ou v2"]
+        end
+    end
+    G -->|URL d'envoi temporaire| S3
+    R -->|image de l'application| ECR
+    S3 -->|téléchargement et SHA-256| O
+    ECR --> API
+    API <--> O
+    U(["Utilisateur"]) <--> API
+```
+
+## Trajet d'une question avec le RAG
+
+```mermaid
+flowchart LR
+    Q(["Question"]) --> E["bge-m3<br/>question en vecteur"]
+    K["connaissances.md<br/>un passage par paragraphe"] --> V["bge-m3<br/>passages en vecteurs"]
+    E --> S{"3 passages les plus proches<br/>similarité de 0,45 ou plus ?"}
+    V --> S
+    S -->|oui| P["Prompt + passages"]
+    S -->|non| N["Prompt seul"]
+    P --> M["Modèle Llama<br/>via Ollama"]
+    N --> M
+    M --> A(["Réponse et sources"])
+```
