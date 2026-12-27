@@ -8,19 +8,19 @@
 
 | Étape | Résultat |
 | --- | --- |
-| 1. Repartir de zéro | Compte sans pile `llm-lab` |
 | 2. CloudFormation | Service recréé par une seule commande |
 | 3. CI/CD | Déploiement automatique, erreur bloquée, retour arrière en 32 s |
-| 4. Modèle affiné | Rappel de 40,7 % à 100 % (5 questions) |
+| 4. Modèle affiné de l'école | Rappel de 40,7 % à 100 % (5 questions) |
 | 5. RAG | Rappel de 44,6 % à 77,8 % sans entraînement (5 questions) |
+| Ma version v2 : Green IT | Rappel de 24,6 % à 83,6 % (45 questions) |
 
 ---
 
 ## Étape 1 : Repartir de zéro
 
-<!-- GLISSER ICI : 01-etape1-compte-propre -->
+![Date de création de la pile](rendu/images/01-etape1-date-creation-pile.png)
 
-La pile `llm-lab` n'existe pas : le déploiement part de zéro. Le dépôt ECR `llm-app` est visible car je l'ai créé juste avant cette vérification. J'ai gardé ma copie du dépôt du cours, créée le 24 novembre et jamais modifiée.
+Je n'ai pas gardé la capture prise avant le déploiement. La date de création montre que la pile `llm-lab` a été créée pour ce travail, le 26 décembre 2026. J'ai gardé ma copie du dépôt du cours, créée le 24 novembre et non modifiée avant ce travail.
 
 ---
 
@@ -30,11 +30,11 @@ La pile `llm-lab` n'existe pas : le déploiement part de zéro. Le dépôt ECR `
 
 **Preuve 1 : les sorties de la pile**
 
-<!-- GLISSER ICI : 05-lab4-describe-stacks -->
+![Sorties de la pile](rendu/images/05-lab4-describe-stacks.png)
 
 **Preuve 2 : l'interface répond**
 
-<!-- GLISSER ICI : 07-lab4-interface-reponse -->
+![Interface avec le modèle d'origine](rendu/images/07-lab4-interface-reponse.png)
 
 À la question sur l'adresse de l'école, `llama3.2:3b` répond qu'il ne trouve pas d'information. C'est mon point de référence avant le fine-tuning et le RAG.
 
@@ -52,11 +52,13 @@ La pile `llm-lab` n'existe pas : le déploiement part de zéro. Le dépôt ECR `
 
 **Preuve 1 : l'erreur est bloquée**
 
-<!-- GLISSER ICI : 15-lab5-test-rouge-deploy-ignore -->
+![Test en échec, deploy ignoré](rendu/images/15-lab5-test-rouge-deploy-ignore.png)
+
+![Journal du test en échec](rendu/images/18-lab5-journal-erreur.png)
 
 **Preuve 2 : l'historique des exécutions**
 
-<!-- GLISSER ICI : 18-lab5-historique-actions -->
+![Historique des exécutions](rendu/images/18-lab5-historique-actions.png)
 
 | Commit | Modification | Résultat |
 | --- | --- | --- |
@@ -81,11 +83,11 @@ Pendant l'erreur, le site est resté en version `19d0235`. J'ai ensuite relancé
 
 **Preuve 1 : le modèle affiné est en service**
 
-<!-- GLISSER ICI : 24-lab6-entete-eps-assistant -->
+![Interface avec eps-assistant](rendu/images/24-lab6-entete-eps-assistant.png)
 
 **Preuve 2 : les deux rappels**
 
-<!-- GLISSER ICI : 26-lab6-rappels-avant-apres -->
+![Rappels avant et après](rendu/images/26-lab6-rappels-avant-apres.png)
 
 | Modèle | Rappel moyen | Réponses à plus de 80 % | Débit | Durée |
 | --- | --- | --- | --- | --- |
@@ -118,12 +120,13 @@ Pendant l'erreur, le site est resté en version `19d0235`. J'ai ensuite relancé
 
 **Preuve 1 : une réponse avec ses sources**
 
-<!-- GLISSER ICI : 32-lab7-reponse-avec-sources -->
+![Réponse avec ses sources](rendu/images/32-lab7-reponse-avec-sources.png)
 
 **Preuve 2 : les quatre rappels**
 
-<!-- GLISSER ICI : 33-lab7-rappels-llama -->
-<!-- GLISSER ICI : 34-lab7-rappels-eps -->
+![Rappels du modèle d'origine](rendu/images/33-lab7-rappels-llama.png)
+
+![Rappels du modèle affiné](rendu/images/34-lab7-rappels-eps.png)
 
 | Modèle | Sans RAG | Avec RAG |
 | --- | --- | --- |
@@ -138,12 +141,12 @@ Pendant l'erreur, le site est resté en version `19d0235`. J'ai ensuite relancé
 
 **Preuve 3 : mise à jour sans réentraînement**
 
-<!-- GLISSER ICI : 36-lab7-tef-apres -->
+![Réponse sur la session TEF](rendu/images/36-lab7-tef-apres.png)
 
 | | Réponse sur la session TEF Canada | Source |
 | --- | --- | --- |
 | Avant | Confirme que des sessions existent, sans date | [40] (0,60) |
-| Après le commit `7f54463` | 14 novembre 2026, de 8 h à 16 h | [54] Événements |
+| Après le commit `7f54463` | 14 novembre 2026, de 8 h à 16 h | [54] Événements (0,72) |
 
 L'index est passé de 53 à 54 passages, sans toucher au modèle.
 
@@ -160,15 +163,19 @@ L'index est passé de 53 à 54 passages, sans toucher au modèle.
 
 ## Parties 1 et 2 : Registre de modèles S3
 
-<!-- GLISSER ICI : 40-eval1-registre-s3 -->
-<!-- GLISSER ICI : 47-eval2-registre-v1 -->
+![Versionnage activé](rendu/images/40-eval1-registre-s3.png)
+
+![Modèle v1 dans le registre](rendu/images/47-eval2-registre-v1.png)
 
 Le bucket versionné contient le modèle v1 de l'école, rangé selon le schéma `NOM/VERSION/model.gguf`.
 
 ## Parties 3 à 5 : Le pipeline déploie le modèle
 
-<!-- GLISSER ICI : 49-eval5-deployer-modele -->
-<!-- GLISSER ICI : 50-eval5-entete-v1 -->
+![Déploiement de v1, début](rendu/images/49a.png)
+
+![Déploiement de v1, fin](rendu/images/49b.png)
+
+![Interface avec eps-assistant:v1](rendu/images/50-eval5-entete-v1.png)
 
 **Questions sur `deployer_modele.sh`**
 
@@ -191,21 +198,33 @@ Le bucket versionné contient le modèle v1 de l'école, rangé selon le schéma
 
 Je retiens la mesure sur 45 questions, plus représentative. Quand il se trompe, le modèle confond deux fiches ou invente un chiffre, par exemple « 30 pixels » pour le poids maximal d'un écran.
 
-<!-- GLISSER ICI : 53-eval6-registre-v1-v2 -->
+![Les deux versions dans le registre](rendu/images/53-eval6-registre-v1-v2.png)
 
 ## Partie 7 : Déploiement de v2 et retour arrière
 
-<!-- GLISSER ICI : 54-eval7-deploiement-v2 -->
-<!-- GLISSER ICI : 55-eval7-interface-v2 -->
-<!-- GLISSER ICI : 56-eval7-retour-v1 -->
+![Déploiement de v2](rendu/images/54-eval7-deploiement-v2.png)
+
+![Interface avec ma v2](rendu/images/55-eval7-interface-v2.png)
+
+![Retour à v1 sans téléchargement](rendu/images/56-eval7-retour-v1.png)
 
 Un seul commit sur `deploy/modele.env` a déployé la v2. Pour revenir à la v1, j'ai relancé l'exécution du commit `5161d89` : le modèle était déjà présent, donc rien n'a été téléchargé.
 
+**Observation :** pour la question sur le RGESN, le RAG affiche une source sur l'école (similarité 0,45). La bascule change le modèle, mais pas les documents du RAG.
+
 ## Partie 8 : Interface personnalisée
 
-<!-- GLISSER ICI : 57-eval8-interface-avant -->
-<!-- GLISSER ICI : 59-eval8-interface-apres -->
-<!-- GLISSER ICI : 58-eval8-test-echec -->
+**Avant**
+
+![Interface avant](rendu/images/57-eval8-interface-avant.png)
+
+**Après**
+
+![Interface après](rendu/images/59-eval8-interface-apres.png)
+
+**Le test en échec**
+
+![Échec de test_page_accueil](rendu/images/58-eval8-test-echec.png)
 
 - Couleur principale verte, bandeau avec sous-titre, bulles arrondies et message d'accueil.
 - **Modifications personnelles :** trois questions d'exemple cliquables et un pied de page.
@@ -215,15 +234,17 @@ Un seul commit sur `deploy/modele.env` a déployé la v2. Pour revenir à la v1,
 
 1. **Pourquoi le modèle n'est-il pas dans Git ?** Il pèse 2 Go, alors que GitHub refuse les fichiers de plus de 100 Mo, et chaque version resterait dans l'historique. Le dépôt contient sa description, `deploy/modele.env` : nom, version, emplacement S3, empreinte et prompt système.
 2. **À quoi sert l'empreinte SHA-256 ?** À vérifier que le fichier téléchargé est exactement celui prévu. Si quelqu'un remplaçait le fichier dans S3, le prochain téléchargement échouerait à la vérification et le déploiement serait annulé. Un modèle déjà installé dans Ollama ne serait pas touché.
-3. **Pourquoi une URL d'envoi plutôt que des identifiants AWS ?** L'URL permet seulement de déposer un fichier, à un seul emplacement, pendant une heure. Des identifiants donneraient accès à toutes les ressources autorisées du compte. L'URL reste à protéger pendant sa durée de vie : je l'ai retirée du notebook avant de le rendre.
-4. **À quoi sert le versionnage si le chemin contient déjà la version ?** Il protège contre un remplacement ou une suppression par erreur au même chemin. J'ai envoyé deux fois ma v2 : S3 conserve les deux dépôts.
+3. **Pourquoi une URL d'envoi plutôt que des identifiants AWS ?** L'URL permet seulement de déposer un fichier, à un seul emplacement, pendant une heure. Des identifiants donneraient accès à toutes les ressources autorisées du compte. L'URL reste à protéger pendant sa durée de vie : je l'ai retirée du notebook rendu.
+4. **À quoi sert le versionnage si le chemin contient déjà la version ?** Il protège contre un remplacement ou une suppression par erreur au même chemin : S3 garde l'ancien fichier, qu'on peut restaurer.
 5. **Pourquoi le retour à v1 est-il rapide, et que prévoir pour 20 versions ?** La v1 était encore dans Ollama. Avec 20 versions de 2 Go, il faudrait 40 Go, alors que le disque en fait 30. Il faudrait garder les 2 ou 3 dernières sur l'instance, supprimer les autres avec `ollama rm`, et conserver toutes les versions dans S3.
 
 ## Bonus A : Bascule directe entre v1 et v2
 
-<!-- GLISSER ICI : 60-bonusA-reponse-v1 -->
-<!-- GLISSER ICI : 61-bonusA-reponse-v2 -->
-<!-- GLISSER ICI : 62-bonusA-apres-commit -->
+![Réponse signée v1](rendu/images/60-bonusA-reponse-v1.png)
+
+![Réponse signée v2](rendu/images/61-bonusA-reponse-v2.png)
+
+![Modèle en service après le commit](rendu/images/62-bonusA-apres-commit.png)
 
 À la question « Quelle est ta spécialité ? », chaque modèle signe sa réponse. La v2 se présente comme assistant numérique responsable, mais invente un classement de l'Arcep : aucune fiche ne couvrait cette question.
 
@@ -237,8 +258,8 @@ Notebook exécuté : dossier [`rendu/`](rendu/)
 
 `MODEL_SHA256=014a2e70381f978bf40fcb9574c13543eda99d2504142f3f95f850892ec9749b`
 
-<!-- GLISSER ICI : 63-bonusB-date-s3 -->
+![Date de dépôt dans S3](rendu/images/63-bonusB-date-s3.png)
 
 La même empreinte apparaît dans le notebook, dans `deploy/modele.env` et ici. Elle est différente de celles des modèles fournis (`08cf3dd1…` et `1c66c4ac…`). La vérification `: OK` du pipeline et la réponse sur mon sujet sont visibles dans la partie 7.
 
-Le tableau montre deux dépôts : j'ai renvoyé le même fichier après avoir effacé par erreur la sortie de
+La capture montre le premier dépôt, à 18:48 UTC. J'ai ensuite renvoyé le même fichier, après avoir effacé par erreur la sortie de l'étape 10 : l'empreinte est identique.
